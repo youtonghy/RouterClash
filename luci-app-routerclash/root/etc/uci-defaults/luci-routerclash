@@ -92,9 +92,13 @@ if [ -f /etc/routerclash/uci/routerclash ]; then
 	rm -f /tmp/routerclash.merged
 fi
 
+#Keep the data directory and the UCI settings across sysupgrade. A firmware update that only
+#keeps /etc/routerclash leaves the settings behind: ports, mode and the subscription URLs are
+#regenerated into mihomo.yaml from UCI, so the router comes back with the default template.
 mkdir -p /lib/upgrade/keep.d
 cat > "/lib/upgrade/keep.d/luci-app-routerclash" <<-EOF
 /etc/routerclash/
+/etc/config/routerclash
 EOF
 
 #Set Chnroute Format
