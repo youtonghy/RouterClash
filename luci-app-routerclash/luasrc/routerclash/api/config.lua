@@ -2,7 +2,7 @@ setfenv(1, require "luci.routerclash.api.env")
 
 -- no_restart is passed by the config upload flow, which restarts at its own switch step
 function action_update_config()
-	-- filename is basename
+	-- filename is the subscription name, or the full path of the config file it writes
 	local filename = HTTP.formvalue("filename")
 
 	HTTP.prepare_content("application/json")
@@ -18,7 +18,7 @@ function action_update_config()
 	local no_restart = HTTP.formvalue("no_restart")
 	local restart_arg = no_restart == "1" and " norestart" or ""
 
-	local update_result = SYS.call(string.format("/usr/share/routerclash/routerclash.sh '%s'%s >/dev/null 2>&1", filename, restart_arg))
+	local update_result = SYS.call(string.format("/usr/share/routerclash/routerclash.sh %s%s >/dev/null 2>&1", UTIL.shellquote(filename), restart_arg))
 
 	if update_result == 0 then
 		HTTP.write_json({
@@ -102,31 +102,85 @@ function create_file()
 	return
 end
 
-function rename_file()
-	local new_file_name = HTTP.formvalue("new_file_name")
-	local file_path = HTTP.formvalue("file_path")
-	local old_file_name = HTTP.formvalue("file_name")
-	local old_file_path = file_path .. old_file_name
-	local new_file_path = file_path .. new_file_name
-	local old_run_file_path = "/etc/routerclash/" .. old_file_name
-	local new_run_file_path = "/etc/routerclash/" .. new_file_name
-	if fs.rename(old_file_path, new_file_path) then
-		if file_path == "/etc/routerclash/config/" then
-			if fs.uci_get_config("config", "config_path") == old_file_path then
-				uci:set("routerclash", "config", "config_path", new_file_path)
-			end
-
-			if fs.isfile(old_run_file_path) then
-				fs.rename(old_run_file_path, new_run_file_path)
-			end
-
-			fs.config_refs(old_file_name, new_file_name)
-		end
-		HTTP.status(200, "Rename File Successful")
-	else
-		HTTP.status(500, "Rename File Failed")
+-- Returns the basename of a YAML file in the config folder, or nil when the name is unsafe.
+local function config_file_name(name)
+	if not is_safe_filename(name) or not name:match("%.ya?ml$") then
+		return nil
 	end
-	return
+	return name
+end
+
+local function config_reply(status, message, extra)
+	local body = extra or {}
+	body.status = status
+	body.message = message
+	HTTP.prepare_content("application/json")
+	HTTP.write_json(body)
+end
+
+-- Renames a file in the config folder and moves everything that points at it:
+-- the running copy, the active config path, and subscriptions and other settings named after it.
+function rename_file()
+	local old_name = config_file_name(HTTP.formvalue("file_name") or "")
+	local new_name = HTTP.formvalue("new_file_name") or ""
+	if new_name ~= "" and not new_name:match("%.ya?ml$") then
+		new_name = new_name .. ".yaml"
+	end
+	new_name = config_file_name(new_name)
+
+	if not old_name or not new_name then
+		return config_reply("error", "Invalid file name")
+	end
+	if old_name == new_name then
+		return config_reply("success", "Nothing to rename", { file_name = new_name })
+	end
+
+	local old_path = CONFIG_PATH_PREFIX .. old_name
+	local new_path = CONFIG_PATH_PREFIX .. new_name
+	if not fs.isfile(old_path) then
+		return config_reply("error", "Config file does not exist")
+	end
+	if fs.access(new_path) then
+		return config_reply("error", "A config file with that name already exists")
+	end
+	if not fs.rename(old_path, new_path) then
+		return config_reply("error", "Rename failed")
+	end
+
+	if fs.isfile("/etc/routerclash/" .. old_name) then
+		fs.rename("/etc/routerclash/" .. old_name, "/etc/routerclash/" .. new_name)
+	end
+	if fs.uci_get_config("config", "config_path") == old_path then
+		uci:set("routerclash", "config", "config_path", new_path)
+		uci:commit("routerclash")
+	end
+	fs.config_refs(old_name, new_name)
+
+	config_reply("success", "Config file renamed", { file_name = new_name, file_path = new_path })
+end
+
+-- Deletes a config file that is not in use, with its running copy and the subscription named after it.
+function action_config_file_delete()
+	local name = config_file_name(HTTP.formvalue("file_name") or "")
+	if not name then
+		return config_reply("error", "Invalid file name")
+	end
+
+	local path = CONFIG_PATH_PREFIX .. name
+	if fs.uci_get_config("config", "config_path") == path then
+		return config_reply("error", "The config in use cannot be deleted")
+	end
+	if not fs.isfile(path) then
+		return config_reply("error", "Config file does not exist")
+	end
+	if not fs.unlink(path) then
+		return config_reply("error", "Delete failed")
+	end
+
+	fs.unlink("/etc/routerclash/" .. name)
+	fs.config_refs(name)
+
+	config_reply("success", "Config file deleted", { file_name = name })
 end
 
 function action_config_file_list()
@@ -149,6 +203,14 @@ function action_config_file_list()
 		else
 			uci:delete("routerclash", "config_age_secret", a[".name"])
 			uci:commit("routerclash")
+		end
+	end)
+
+	-- configs a subscription downloads into, so the page can offer to update them
+	local subscribed = {}
+	uci:foreach("routerclash", "config_subscribe", function(s)
+		if s.name and s.address and s.address ~= "" then
+			subscribed[s.name] = true
 		end
 	end)
 
@@ -209,7 +271,8 @@ function action_config_file_list()
 						path = full_path,
 						size = stat.size,
 						mtime = stat.mtime,
-						age = stat.age or false
+						age = stat.age or false,
+						subscription = (name_no_ext and subscribed[name_no_ext] and file:match("%.yaml$")) and true or false
 					})
 				end
 			end

@@ -66,7 +66,7 @@ export type Status = {
   dashboard_custom_url?: string
 }
 
-export type ConfigFile = { name: string; path: string; size: number; mtime: number }
+export type ConfigFile = { name: string; path: string; size: number; mtime: number; subscription?: boolean }
 
 export const isRunning = (status?: Status) => !!status?.core_running && !!status?.daip
 

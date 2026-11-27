@@ -21,6 +21,9 @@ whatever is in that folder, so run `npm run build` before packaging by hand.
   token from the query string, because their body must not be parsed before the file handler is set.
 - Live traffic, proxy groups, connections and providers come straight from the mihomo controller,
   through `/rc-api` when nginx provides it and otherwise on the controller port.
+- The config page manages `/etc/routerclash/config/`. Importing from a URL saves a subscription and downloads
+  it at once with `update_config`. Renaming carries the subscription and active config path along, and
+  deleting removes the subscription named after the file; the config in use cannot be deleted.
 - `device_names` maps LAN addresses to device names (DHCP settings, leases and the neighbour table) for
   the connections page. Addresses without a name are shown shortened in a pill.
 - The subscriptions page reads `subscriptionInfo` from mihomo. It is absent when the provider sent no

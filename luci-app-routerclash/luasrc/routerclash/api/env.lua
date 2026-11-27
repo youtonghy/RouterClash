@@ -10,6 +10,7 @@ local handlers = {
 	action_backup_only_rule = "backup",
 	action_check_core = "update",
 	action_close_all_connection = "status",
+	action_config_file_delete = "config",
 	action_config_file_list = "config",
 	action_config_file_read = "config",
 	action_config_file_save = "config",

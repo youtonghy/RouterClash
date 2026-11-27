@@ -73,6 +73,7 @@ function index()
 	entry({"admin", "services", "routerclash", "config_file_list"}, call("action_config_file_list")).leaf = true
 	entry({"admin", "services", "routerclash", "config_file_read"}, call("action_config_file_read")).leaf = true
 	entry({"admin", "services", "routerclash", "config_file_save"}, call("action_config_file_save")).leaf = true
+	entry({"admin", "services", "routerclash", "config_file_delete"}, post("action_config_file_delete")).leaf = true
 	entry({"admin", "services", "routerclash", "upload_config"}, call("action_upload_config")).leaf = true
 	entry({"admin", "services", "routerclash", "restore_backup"}, call("action_restore_backup")).leaf = true
 	entry({"admin", "services", "routerclash", "add_subscription"}, post("action_add_subscription")).leaf = true
