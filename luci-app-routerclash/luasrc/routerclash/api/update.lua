@@ -49,7 +49,17 @@ function action_update()
 		coremetacv = coremetacv(),
 		opcv = opcv(),
 		github_address_mod = fs.uci_get_config("config", "github_address_mod") or "0",
-		cdn_list = fs.cdn_list();
+		cdn_list = fs.cdn_list(),
+		chnr_mtime = (fs.get_resourse_mtime("/etc/routerclash/china_ip_route.ipset") or ""):gsub("%s+$", ""),
+		chnr6_mtime = (fs.get_resourse_mtime("/etc/routerclash/china_ip6_route.ipset") or ""):gsub("%s+$", "");
+	})
+end
+
+function action_chnroute_update()
+	SYS.call("/usr/share/routerclash/routerclash_chnroute.sh >/dev/null 2>&1 &")
+	HTTP.prepare_content("application/json")
+	HTTP.write_json({
+		ok = true;
 	})
 end
 

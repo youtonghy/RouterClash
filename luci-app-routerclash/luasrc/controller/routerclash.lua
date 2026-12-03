@@ -30,6 +30,7 @@ function index()
 	entry({"admin", "services", "routerclash", "update"}, call("action_update")).leaf = true
 	entry({"admin", "services", "routerclash", "last_version"}, call("action_last_version")).leaf = true
 	entry({"admin", "services", "routerclash", "coreupdate"}, post("action_coreupdate")).leaf = true
+	entry({"admin", "services", "routerclash", "chnroute_update"}, post("action_chnroute_update")).leaf = true
 	entry({"admin", "services", "routerclash", "flush_dns_cache"}, post("action_flush_dns_cache")).leaf = true
 	entry({"admin", "services", "routerclash", "update_config"}, post("action_update_config")).leaf = true
 	entry({"admin", "services", "routerclash", "restore"}, post("action_restore_config")).leaf = true

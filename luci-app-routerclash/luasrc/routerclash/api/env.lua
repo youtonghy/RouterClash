@@ -9,6 +9,7 @@ local handlers = {
 	action_backup_only_proxy = "backup",
 	action_backup_only_rule = "backup",
 	action_check_core = "update",
+	action_chnroute_update = "update",
 	action_close_all_connection = "status",
 	action_config_file_delete = "config",
 	action_config_file_list = "config",

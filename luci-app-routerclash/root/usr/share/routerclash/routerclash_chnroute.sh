@@ -45,7 +45,10 @@ else
    DOWNLOAD_FILE_CURL "$CHNR_CUSTOM_URL" "/tmp/china_ip_route.txt" "$chnr_path"
 fi
 DOWNLOAD_RESULT=$?
-if [ "$DOWNLOAD_RESULT" -eq 0 ]; then
+if [ "$DOWNLOAD_RESULT" -eq 0 ] && ! grep -qE '^([0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}[[:space:]]*$' "/tmp/china_ip_route.txt"; then
+   LOG_OUT "Chnroute Cidr List Download Failed: Content Invalid, Abort Update..."
+   rm -rf "/tmp/china_ip_route.txt"
+elif [ "$DOWNLOAD_RESULT" -eq 0 ]; then
    LOG_OUT "Chnroute Cidr List Download Success, Check Updated..."
    #预处理
    if [ -n "$FW4" ]; then
@@ -62,7 +65,7 @@ if [ "$DOWNLOAD_RESULT" -eq 0 ]; then
    if [ "$?" -ne 0 ]; then
       LOG_OUT "Chnroute Cidr List Has Been Updated, Starting To Replace The Old Version..."
       mv /tmp/china_ip_route.list "$chnr_path" >/dev/null 2>&1
-      if [ "$china_ip_route" -ne 0 ] || [ "$disable_udp_quic" -eq 1 ]; then
+      if [ "${china_ip_route:-0}" != "0" ] || [ "${disable_udp_quic:-0}" = "1" ]; then
          restart=1
       fi
       LOG_OUT "Chnroute Cidr List Update Successful!"
@@ -83,7 +86,10 @@ else
    DOWNLOAD_FILE_CURL "$CHNR6_CUSTOM_URL" "/tmp/china_ip6_route.txt" "$chnr6_path"
 fi
 DOWNLOAD_RESULT=$?
-if [ "$DOWNLOAD_RESULT" -eq 0 ]; then
+if [ "$DOWNLOAD_RESULT" -eq 0 ] && ! grep -qE '^[0-9a-fA-F]*:[0-9a-fA-F:]*/[0-9]{1,3}[[:space:]]*$' "/tmp/china_ip6_route.txt"; then
+   LOG_OUT "Chnroute6 Cidr List Download Failed: Content Invalid, Abort Update..."
+   rm -rf "/tmp/china_ip6_route.txt"
+elif [ "$DOWNLOAD_RESULT" -eq 0 ]; then
    LOG_OUT "Chnroute6 Cidr List Download Success, Check Updated..."
    #预处理
    if [ -n "$FW4" ]; then
@@ -100,7 +106,7 @@ if [ "$DOWNLOAD_RESULT" -eq 0 ]; then
    if [ "$?" -ne 0 ]; then
       LOG_OUT "Chnroute6 Cidr List Has Been Updated, Starting To Replace The Old Version..."
       mv /tmp/china_ip6_route.list "$chnr6_path" >/dev/null 2>&1
-      if [ "$china_ip6_route" -ne 0 ] || [ "$disable_udp_quic" -eq 1 ]; then
+      if [ "${china_ip6_route:-0}" != "0" ] || [ "${disable_udp_quic:-0}" = "1" ]; then
          restart=1
       fi
       LOG_OUT "Chnroute6 Cidr List Update Successful!"

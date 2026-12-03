@@ -352,6 +352,67 @@ begin
 
    end
 
+   # Fake-IP Filter
+   threads << YAML::Inline.new do
+      begin
+         filter_mode = Value.dig('dns', 'fake-ip-filter-mode')
+         if fake_ip_mode == 'fake-ip' && (china_ip_route || china_ip6_route)
+            if filter_mode == 'blacklist' || filter_mode.nil?
+               filter_rule = china_ip_route_domain_source == 'geosite' ? 'geosite:cn' : 'rule-set:rc-cn-domain'
+               Value['dns']['fake-ip-filter'] = [] unless Value['dns']['fake-ip-filter'].is_a?(Array)
+               Value['dns']['fake-ip-filter'] << filter_rule
+            end
+            if filter_mode == 'whitelist'
+               filters = Value.dig('dns', 'fake-ip-filter')
+               if filters.is_a?(Array)
+                  deleted_filters = filters.select { |f| f =~ /(geosite:?|rule-set:?).*(?:@cn|:cn|,cn|(?<!non)(?<!no)-cn|@china|:china|,china)/i }
+                  if deleted_filters.any?
+                     Value['dns']['fake-ip-filter'] -= deleted_filters
+                     deleted_filters.each do |f|
+                        YAML.LOG_TIP('Because Need Ensure Bypassing IP Option Work, Deleted The Fake-IP-Filter Rule【%s】...' % [f])
+                     end
+                  end
+               end
+            end
+            if filter_mode == 'rule'
+               filter_rule = china_ip_route_domain_source == 'geosite' ? 'GEOSITE,cn,real-ip' : 'RULE-SET,rc-cn-domain,real-ip'
+               Value['dns']['fake-ip-filter'] = [] unless Value['dns']['fake-ip-filter'].is_a?(Array)
+               Value['dns']['fake-ip-filter'].unshift(filter_rule)
+            end
+            filters = Value.dig('dns', 'fake-ip-filter')
+            filters.uniq! if filters.is_a?(Array)
+            if filter_mode != 'whitelist'
+               if china_ip_route_domain_source == 'mrs'
+                  rule_set_hash = {'rule-providers+'=>{'rc-cn-domain'=>{'type'=>'http', 'interval'=>43200, 'behavior'=>'domain', 'format'=>'mrs', 'url'=>'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs', 'path'=>'./rule_provider/rc-cn-domain.mrs'}}}
+                  Value = YAML.overwrite(Value, rule_set_hash)
+               end
+               YAML.LOG_TIP('Because Need Ensure Bypassing IP Option Work, Added The Fake-IP-Filter Rule【%s】...' % [filter_rule])
+            end
+         end
+         if fake_ip_mode == 'fake-ip'
+            cn_domain_provider_ready = (china_ip_route || china_ip6_route) && filter_mode != 'whitelist' && china_ip_route_domain_source == 'mrs'
+            filters = Value.dig('dns', 'fake-ip-filter')
+            if filters.is_a?(Array)
+               dangling_filters = []
+               unless cn_domain_provider_ready || Value.dig('rule-providers', 'rc-cn-domain')
+                  dangling_filters.concat(filters.select { |f| f.to_s.strip.match?(/\A(rule-set:rc-cn-domain|RULE-SET,rc-cn-domain,real-ip)\z/i) })
+               end
+               unless Value.dig('rule-providers', 'oc-cn-domain')
+                  dangling_filters.concat(filters.select { |f| f.to_s.strip.match?(/\A(rule-set:oc-cn-domain|RULE-SET,oc-cn-domain,real-ip)\z/i) })
+               end
+               if dangling_filters.any?
+                  Value['dns']['fake-ip-filter'] -= dangling_filters
+                  dangling_filters.each do |f|
+                     YAML.LOG_WARN('Rule-Provider【rc-cn-domain】Is Not Registered, Deleted The Fake-IP-Filter Rule【%s】to Avoid Core Start Failed...' % [f])
+                  end
+               end
+            end
+         end
+      rescue Exception => e
+         YAML.LOG_ERROR('Set Fake-IP-Filter Failed,【%s】' % [e.message])
+      end
+   end
+
    # Custom Hosts
    threads << YAML::Inline.new do
       begin

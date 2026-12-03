@@ -484,6 +484,238 @@
    "placeholder": "443 or 21-443, 请使用空格分隔"
   },
   {
+   "key": "china_ip_route",
+   "tab": "traffic_control",
+   "type": "ListValue",
+   "title": "绕过指定区域 IP",
+   "titleEn": "China IP Route",
+   "values": [
+    [
+     "0",
+     "关闭",
+     "Disable"
+    ],
+    [
+     "1",
+     "绕过中国大陆 IP",
+     "Bypass Mainland China"
+    ],
+    [
+     "2",
+     "绕过海外 IP（回国）",
+     "Bypass Overseas"
+    ]
+   ],
+   "depends": [],
+   "desc": "匹配区域的流量直接由路由器内核转发、不进核心，可显著提升国内带宽速率并降低 CPU 占用。绕过流量不计入概览速率与连接统计；旁路由模式下如国内访问异常，请尝试开启“旁路网关兼容”。",
+   "descEn": "Traffic to the selected region bypasses the core directly in the firewall for higher speed and lower CPU usage. Bypassed traffic is excluded from core traffic and connection stats. Try enabling Bypass Gateway Compatible if mainland sites fail on a bypass gateway.",
+   "default": "0"
+  },
+  {
+   "key": "chnr_auto_update",
+   "tab": "traffic_control",
+   "type": "Flag",
+   "title": "自动更新大陆 IP 列表",
+   "titleEn": "Auto update China IP list",
+   "values": [],
+   "depends": [],
+   "desc": "定时拉取最新中国大陆 IPv4/IPv6 CIDR 列表（用于区域绕过与 QUIC 拦截）",
+   "descEn": "Periodically update the Mainland China IPv4/IPv6 CIDR lists used for region bypass and QUIC blocking.",
+   "default": "0"
+  },
+  {
+   "key": "chnr_update_week_time",
+   "tab": "traffic_control",
+   "type": "ListValue",
+   "title": "IP 列表更新日（每周）",
+   "titleEn": "IP list update day (weekly)",
+   "values": [
+    [
+     "*",
+     "每天",
+     "Every Day"
+    ],
+    [
+     "1",
+     "每周一",
+     "Every Monday"
+    ],
+    [
+     "2",
+     "每周二",
+     "Every Tuesday"
+    ],
+    [
+     "3",
+     "每周三",
+     "Every Wednesday"
+    ],
+    [
+     "4",
+     "每周四",
+     "Every Thursday"
+    ],
+    [
+     "5",
+     "每周五",
+     "Every Friday"
+    ],
+    [
+     "6",
+     "每周六",
+     "Every Saturday"
+    ],
+    [
+     "0",
+     "每周日",
+     "Every Sunday"
+    ]
+   ],
+   "depends": [
+    [
+     "chnr_auto_update",
+     "1"
+    ]
+   ],
+   "default": "0"
+  },
+  {
+   "key": "chnr_update_day_time",
+   "tab": "traffic_control",
+   "type": "ListValue",
+   "title": "IP 列表更新时间（每天）",
+   "titleEn": "IP list update time (daily)",
+   "values": [
+    [
+     "0",
+     "0:00",
+     "0:00"
+    ],
+    [
+     "1",
+     "1:00",
+     "1:00"
+    ],
+    [
+     "2",
+     "2:00",
+     "2:00"
+    ],
+    [
+     "3",
+     "3:00",
+     "3:00"
+    ],
+    [
+     "4",
+     "4:00",
+     "4:00"
+    ],
+    [
+     "5",
+     "5:00",
+     "5:00"
+    ],
+    [
+     "6",
+     "6:00",
+     "6:00"
+    ],
+    [
+     "7",
+     "7:00",
+     "7:00"
+    ],
+    [
+     "8",
+     "8:00",
+     "8:00"
+    ],
+    [
+     "9",
+     "9:00",
+     "9:00"
+    ],
+    [
+     "10",
+     "10:00",
+     "10:00"
+    ],
+    [
+     "11",
+     "11:00",
+     "11:00"
+    ],
+    [
+     "12",
+     "12:00",
+     "12:00"
+    ],
+    [
+     "13",
+     "13:00",
+     "13:00"
+    ],
+    [
+     "14",
+     "14:00",
+     "14:00"
+    ],
+    [
+     "15",
+     "15:00",
+     "15:00"
+    ],
+    [
+     "16",
+     "16:00",
+     "16:00"
+    ],
+    [
+     "17",
+     "17:00",
+     "17:00"
+    ],
+    [
+     "18",
+     "18:00",
+     "18:00"
+    ],
+    [
+     "19",
+     "19:00",
+     "19:00"
+    ],
+    [
+     "20",
+     "20:00",
+     "20:00"
+    ],
+    [
+     "21",
+     "21:00",
+     "21:00"
+    ],
+    [
+     "22",
+     "22:00",
+     "22:00"
+    ],
+    [
+     "23",
+     "23:00",
+     "23:00"
+    ]
+   ],
+   "depends": [
+    [
+     "chnr_auto_update",
+     "1"
+    ]
+   ],
+   "default": "1"
+  },
+  {
    "key": "intranet_allowed",
    "tab": "traffic_control",
    "type": "Flag",
@@ -947,6 +1179,39 @@
    "descEn": "Set Fake-IP Range (IPv6 Cidr)",
    "default": "0",
    "placeholder": "2001:2::1/64"
+  },
+  {
+   "key": "china_ip6_route",
+   "tab": "ipv6",
+   "type": "ListValue",
+   "title": "绕过指定区域 IPv6",
+   "titleEn": "China IPv6 Route",
+   "values": [
+    [
+     "0",
+     "关闭",
+     "Disable"
+    ],
+    [
+     "1",
+     "绕过中国大陆 IP",
+     "Bypass Mainland China"
+    ],
+    [
+     "2",
+     "绕过海外 IP（回国）",
+     "Bypass Overseas"
+    ]
+   ],
+   "depends": [
+    [
+     "ipv6_enable",
+     "1"
+    ]
+   ],
+   "desc": "匹配区域的 IPv6 流量直接由路由器内核转发、不进核心，可提升国内 IPv6 速率并降低 CPU 占用。",
+   "descEn": "IPv6 traffic to the selected region bypasses the core directly in the firewall for higher speed and lower CPU usage.",
+   "default": "0"
   },
   {
    "key": "interface_name",
