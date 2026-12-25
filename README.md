@@ -4,7 +4,7 @@
 
 # RouterClash
 
-运行在 OpenWrt 上的 [Mihomo (Clash Meta)](https://github.com/MetaCubeX/mihomo) 客户端，带一套重新设计的 LuCI 管理界面
+运行在 OpenWrt 上的 [Mihomo (Clash Meta)](https://github.com/MetaCubeX/mihomo) / [Concord](https://github.com/concord-net/concord) 客户端，带一套重新设计的 LuCI 管理界面
 
 [![Release](https://img.shields.io/github/v/release/youtonghy/RouterClash?style=flat-square)](https://github.com/youtonghy/RouterClash/releases)
 [![Check](https://img.shields.io/github/actions/workflow/status/youtonghy/RouterClash/check.yml?branch=master&style=flat-square&label=check)](https://github.com/youtonghy/RouterClash/actions/workflows/check.yml)
@@ -35,8 +35,8 @@ RouterClash 是 [OpenClash](https://github.com/vernesong/OpenClash) 的一个分
 
 - **新的管理界面**：概览、策略组、连接、统计、订阅等页面直接读取 Mihomo 控制器的实时数据，支持中英文，深浅色跟随系统。
 - **断网保护（Kill Switch）**：内核未运行时阻止局域网设备绕过代理直连，默认开启，可一键临时放行。
-- **更轻的功能面**：移除了流媒体解锁检测、Smart 内核、GEO 数据库定时更新、dnsmasq 转发与大陆白名单绕过等分支，只保留 Mihomo（Meta）内核。
-- **默认面板**：内置 zashboard（默认）与 metacubexd。
+- **可选双核切换**：默认使用 Mihomo（Meta）内核，支持一键切换至 Rust 编写的 [Concord](https://github.com/concord-net/concord) 内核（`x86_64` / `aarch64` 需安装 `libstdcpp6`）。
+- **更轻的功能面**：移除了流媒体解锁检测、Smart 内核、GEO 数据库定时更新、内置外部面板（zashboard / metacubexd）等冗余分支，专注自带 Web 界面。
 
 包名为 `luci-app-routerclash`，配置与数据位于 `/etc/config/routerclash` 和 `/etc/routerclash`。它与 `luci-app-openclash` 冲突，不能同时安装；用一键脚本安装时会先卸载 OpenClash，并把原有配置、订阅和自定义文件迁移到新路径。
 
@@ -72,7 +72,7 @@ RouterClash 是 [OpenClash](https://github.com/vernesong/OpenClash) 的一个分
 | 覆写 | 模块化覆写，启动时按顺序叠加到配置上 |
 | 自定义 | 前置规则、IPv4 / IPv6 绕过列表、防火墙脚本、流量探测 |
 | 设置 | 运行模式（Fake-IP / Redir-Host，TUN / 混合）、DNS、IPv6、局域网访问控制、面板、定时重启、内存等 |
-| 更新 / 日志 | 更新 Mihomo 内核（只重启内核进程）、备份与恢复，查看插件与内核日志 |
+| 更新 / 日志 | 切换与更新 Mihomo / Concord 内核（只重启内核进程）、备份与恢复，查看插件与内核日志 |
 
 同时兼容 iptables（fw3）与 nftables（fw4）。
 
@@ -185,10 +185,7 @@ RouterClash 建立在 [vernesong](https://github.com/vernesong) 维护的 [OpenC
 | 上游 | [OpenClash](https://github.com/vernesong/OpenClash) | [vernesong](https://github.com/vernesong) | 本项目的基础 |
 | 代码基础 | [Luci For Clash](https://github.com/frainzy1477/luci-app-clash) | [frainzy1477](https://github.com/frainzy1477) | OpenClash 的代码基础 |
 | 内核 | [Mihomo](https://github.com/MetaCubeX/mihomo) | [MetaCubeX](https://github.com/MetaCubeX) | 代理内核（Clash Meta） |
-| 控制面板 | [zashboard](https://github.com/Zephyruso/zashboard) | [Zephyruso](https://github.com/Zephyruso) | 默认内置面板 |
-| 控制面板 | [metacubexd](https://github.com/MetaCubeX/metacubexd) | [MetaCubeX](https://github.com/MetaCubeX) | 内置面板 |
-| 控制面板 | [Yacd-meta](https://github.com/MetaCubeX/Yacd-meta) / [yacd](https://github.com/haishanh/yacd) | [MetaCubeX](https://github.com/MetaCubeX) / [haishanh](https://github.com/haishanh) | 可选面板 |
-| 控制面板 | [Razord-meta](https://github.com/MetaCubeX/Razord-meta) | [MetaCubeX](https://github.com/MetaCubeX) | 可选面板 |
+| 内核 | [Concord](https://github.com/concord-net/concord) | [concord-net](https://github.com/concord-net) | Rust 代理内核（可选切换） |
 | 订阅转换 | [subconverter](https://github.com/tindy2013/subconverter) | [tindy2013](https://github.com/tindy2013) | 在线订阅转换 |
 | 规则模板 | [ACL4SSR](https://github.com/ACL4SSR/ACL4SSR) | [ACL4SSR](https://github.com/ACL4SSR) | 订阅转换规则模板 |
 | GEO / IP 数据 | [meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) | [MetaCubeX](https://github.com/MetaCubeX) | GeoIP / GeoSite 数据 |

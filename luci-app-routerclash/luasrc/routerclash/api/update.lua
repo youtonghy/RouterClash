@@ -14,18 +14,92 @@ function save_corever_branch()
 	return "success"
 end
 
+local function resolve_requested_core()
+	local requested = HTTP.formvalue("core_type")
+	if requested == "Concord" or requested == "Meta" then
+		return requested
+	end
+	return core_type()
+end
+
 function core_download()
+	local target = resolve_requested_core()
 	local download_url = HTTP.formvalue("download_url")
 	if download_url and download_url ~= "" then
 		if not download_url:match("^https?://[%w%-%._~:/%?#@!%$&%(%)%*%+,;=%%]+$") then
 			HTTP.status(400, "Bad Request")
 			return
 		end
-		SYS.call(string.format("bash /usr/share/routerclash/routerclash_core.sh Meta '%s' >/dev/null 2>&1 &", download_url))
+		SYS.call(string.format("bash /usr/share/routerclash/routerclash_core.sh %s '%s' >/dev/null 2>&1 &", target, download_url))
 	else
-		SYS.call("bash /usr/share/routerclash/routerclash_core.sh Meta >/dev/null 2>&1 &")
+		SYS.call(string.format("bash /usr/share/routerclash/routerclash_core.sh %s >/dev/null 2>&1 &", target))
 	end
 
+end
+
+function action_switch_core()
+	local target = HTTP.formvalue("core_type")
+	if target ~= "Meta" and target ~= "Concord" then
+		HTTP.status(400, "Invalid core type")
+		HTTP.prepare_content("application/json")
+		HTTP.write_json({ error = "invalid core_type" })
+		return
+	end
+
+	local current = core_type()
+	if current == target then
+		HTTP.prepare_content("application/json")
+		HTTP.write_json({
+			ok = true,
+			core_type = current,
+			status = "unchanged",
+			restarted = false,
+			downloading = false,
+		})
+		return
+	end
+
+	-- Download the target core first while the active core stays online; restarting before
+	-- the binary exists would drop network access (especially with kill switch enabled).
+	if check_core(target) ~= "1" then
+		if target == "Concord" and concord_arch() == "" then
+			HTTP.status(400, "Unsupported architecture")
+			HTTP.prepare_content("application/json")
+			HTTP.write_json({ error = "Official Concord binaries only support x86_64 and aarch64" })
+			return
+		end
+		SYS.call(string.format("SWITCH_CORE_ON_SUCCESS=1 bash /usr/share/routerclash/routerclash_core.sh %s >/dev/null 2>&1 &", target))
+		HTTP.prepare_content("application/json")
+		HTTP.write_json({
+			ok = true,
+			core_type = current,
+			target_core = target,
+			status = "downloading",
+			downloading = true,
+			restarted = false,
+		})
+		return
+	end
+
+	uci:set("routerclash", "config", "core_type", target)
+	uci:commit("routerclash")
+	-- Force runtime YAML regeneration because Meta and Concord differ on runtime options.
+	SYS.call("rm -f /tmp/routerclash.change >/dev/null 2>&1")
+
+	local restarted = false
+	if is_running() or service_running() == true then
+		restarted = true
+		SYS.call("/etc/init.d/routerclash restart >/dev/null 2>&1 &")
+	end
+
+	HTTP.prepare_content("application/json")
+	HTTP.write_json({
+		ok = true,
+		core_type = target,
+		status = restarted and "restarting" or "switched",
+		downloading = false,
+		restarted = restarted,
+	})
 end
 
 function action_remove_all_core()
@@ -40,13 +114,18 @@ function action_save_corever_branch()
 end
 
 function action_update()
+	local c_arch = concord_arch()
 	HTTP.prepare_content("application/json")
 	HTTP.write_json({
+		core_type = core_type(),
 		coremodel = coremodel(),
 		corever = corever(),
+		concord_arch = c_arch,
+		concord_supported = c_arch ~= "",
 		release_branch = release_branch(),
 		pkg_type = fs.pkg_type(),
 		coremetacv = coremetacv(),
+		coreconcordcv = coreconcordcv(),
 		opcv = opcv(),
 		github_address_mod = fs.uci_get_config("config", "github_address_mod") or "0",
 		cdn_list = fs.cdn_list(),
@@ -110,23 +189,29 @@ function action_save_custom_addr()
 end
 
 function action_last_version()
+	local target = HTTP.formvalue("core_type")
+	local meta_lv = coremetalv()
+	local concord_lv = coreconcordlv(false)
+	local active = (target == "Concord" or target == "Meta") and target or core_type()
 	HTTP.prepare_content("application/json")
 	HTTP.write_json({
-		corelv = corelv();
+		corelv = active == "Concord" and concord_lv or meta_lv,
+		core_meta_lv = meta_lv,
+		core_concord_lv = concord_lv;
 	})
 end
 
 function action_check_core()
 	HTTP.prepare_content("application/json")
 	HTTP.write_json({
-		core_status = check_core();
+		core_status = check_core(HTTP.formvalue("core_type"));
 	})
 end
 
 function action_coreupdate()
 	HTTP.prepare_content("application/json")
 	HTTP.write_json({
-		coreup = coreup();
+		coreup = coreup(resolve_requested_core());
 	})
 end
 

@@ -45,6 +45,22 @@ config_test()
 {
    if [ -f "$CLASH" ]; then
       LOG_OUT "Config File Download Successful, Test If There is Any Errors..."
+      local active_core
+      active_core=$(uci_get_config "core_type" || echo "Meta")
+      if [ "$active_core" = "Concord" ]; then
+         test_info=$($CLASH -t -c "$CFG_FILE" 2>&1)
+         local test_rc=$?
+         if [ "$test_rc" -ne 0 ]; then
+            local err_msg
+            err_msg=$(echo "$test_info" | jsonfilter -e '@.error' 2>/dev/null)
+            [ -z "$err_msg" ] && err_msg=$(echo "$test_info" | tr '\n' ' ' | head -c 300)
+            LOG_ERROR "Config File【${name}】Test Failed:【${err_msg}】"
+            echo "$test_info" >> "$LOG_FILE"
+            return 1
+         fi
+         LOG_OUT "Config File【${name}】Test Successful"
+         return 0
+      fi
       test_info=$($CLASH -t -d $CLASH_CONFIG -f "$CFG_FILE" -age-secret-key "$SECRET_KEY")
       local IFS=$'\n'
       for i in $test_info; do

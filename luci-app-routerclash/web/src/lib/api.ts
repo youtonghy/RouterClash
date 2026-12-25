@@ -49,6 +49,7 @@ export const service = (action: 'start' | 'stop' | 'restart') => apiPost('action
 
 export type Status = {
   clash: boolean
+  core_type?: string
   core_running?: boolean
   kill_switch?: boolean
   kill_switch_state?: string
@@ -58,8 +59,6 @@ export type Status = {
   run_mode?: string
   rule_mode?: string
   mixed_port?: string
-  metacubexd?: boolean
-  zashboard?: boolean
   db_foward_domain?: string
   db_foward_port?: string
   db_forward_ssl?: string

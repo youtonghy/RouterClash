@@ -36,14 +36,10 @@ const currentPage = () => {
   return nav.some(item => item.id === id) ? id : 'overview'
 }
 
-function dashboardUrl(status: Status) {
-  if (status.dashboard_custom_url && status.dashboard_custom_url !== '0') return status.dashboard_custom_url
-  const port = status.cn_port ?? '9090'
-  const name = status.zashboard ? 'zashboard' : 'metacubexd'
-  const host = location.hostname
-  const query = new URLSearchParams({ hostname: host, port, secret: status.dase ?? '' })
-  // the controller port has no TLS listener, even when this page is on https
-  return `http://${host}:${port}/ui/${name}/#/setup?${query}`
+function customDashboardUrl(status?: Status) {
+  const raw = status?.dashboard_custom_url?.trim()
+  if (!raw || raw === '0') return null
+  return raw
 }
 
 export default function App() {
@@ -77,8 +73,8 @@ export default function App() {
               <span>{item.label}</span>
             </a>
           ))}
-          {isRunning(status) && status && (
-            <a className={styles.link} href={dashboardUrl(status)} target="_blank" rel="noreferrer">
+          {isRunning(status) && customDashboardUrl(status) && (
+            <a className={styles.link} href={customDashboardUrl(status)!} target="_blank" rel="noreferrer">
               <ExternalLink size={16} strokeWidth={1.75} aria-hidden="true" />
               <span>{t('Clash 面板', 'Dashboard')}</span>
             </a>
@@ -97,7 +93,7 @@ export default function App() {
         {page === 'overwrite' && <Overwrite />}
         {page === 'files' && <Files />}
         {page === 'settings' && <Settings />}
-        {page === 'update' && <Update />}
+        {page === 'update' && <Update refresh={refresh} />}
         {page === 'logs' && <Logs />}
         </Suspense>
       </div>

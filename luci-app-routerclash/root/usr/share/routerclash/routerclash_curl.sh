@@ -234,7 +234,7 @@ resolve_checksum_from_url() {
     [ -n "$name" ] || return 1
 
     case "$name" in
-        clash-*.tar.gz|luci-app-routerclash_*.ipk|luci-app-routerclash-*.apk|mihomo-*.gz) ;;
+        clash-*.tar.gz|luci-app-routerclash_*.ipk|luci-app-routerclash-*.apk|mihomo-*.gz|concord-*) ;;
         *)
             return 1
             ;;
@@ -250,6 +250,9 @@ resolve_checksum_from_url() {
             path="${base#*OpenClash/}"
             [ "${path%/*}" = "$path" ] && return 1
             CHECKSUM_URL="${CHECKSUM_RAW_PREFIX}/${path%/*}/checksums.txt"
+            ;;
+        *"github.com/concord-net/concord/releases/download/"*)
+            CHECKSUM_URL="${base%/*}/SHA256SUMS"
             ;;
         *)
             return 1
@@ -271,7 +274,12 @@ verify_sha256_checksum() {
 
     local expected_hash
     expected_hash=$(curl -sL -m 15 --connect-timeout 5 -H "User-Agent: $ua" "$checksum_url" 2>/dev/null \
-        | awk -v n="$expected_name" '$2 ~ n {print $1; exit} $0 ~ n {print $1; exit}')
+        | awk -v n="$expected_name" '{
+            f=$2
+            sub(/^\*/, "", f)
+            sub(/^.*\//, "", f)
+            if (f == n) { print $1; exit }
+        }')
 
     if [ -z "$expected_hash" ]; then
         LOG_WARN "Checksum file unavailable or entry not found, skip verification for【$expected_name】"

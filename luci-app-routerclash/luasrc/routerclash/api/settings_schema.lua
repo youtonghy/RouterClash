@@ -45,6 +45,7 @@ return {
 	ipv6_dns = "value",
 	fakeip_range6 = "value",
 	china_ip6_route = "value",
+	core_type = "value",
 	interface_name = "value",
 	tolerance = "value",
 	urltest_interval_mod = "value",

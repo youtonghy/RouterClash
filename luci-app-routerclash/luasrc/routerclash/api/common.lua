@@ -88,8 +88,38 @@ function coremodel()
 	end
 end
 
-function check_core()
-	if not fs.access(meta_core_path) then
+function core_type()
+	local kind = fs.uci_get_config("config", "core_type")
+	if kind == "Concord" then
+		return "Concord"
+	end
+	return "Meta"
+end
+
+function concord_arch()
+	local ver = corever() or ""
+	if ver:match("^linux%-amd64") then
+		return "x86_64-unknown-linux-musl"
+	elseif ver:match("^linux%-arm64") then
+		return "aarch64-unknown-linux-musl"
+	end
+	local model = coremodel() or ""
+	if model:match("^x86_64") then
+		return "x86_64-unknown-linux-musl"
+	elseif model:match("^aarch64_") then
+		return "aarch64-unknown-linux-musl"
+	end
+	if device_arh == "x86_64" then
+		return "x86_64-unknown-linux-musl"
+	elseif device_arh == "aarch64" or device_arh == "arm64" then
+		return "aarch64-unknown-linux-musl"
+	end
+	return ""
+end
+
+function check_core(kind)
+	local target = (kind or core_type()) == "Concord" and concord_core_path or meta_core_path
+	if not fs.access(target) then
 		return "0"
 	else
 		return "1"
@@ -113,6 +143,36 @@ function coremetacv()
 	return v or "0"
 end
 
+function coreconcordcv()
+	if not fs.access(concord_core_path) then
+		return "0"
+	end
+
+	local ver_file = concord_core_path:gsub("/[^/]+$", "/.concord_version")
+	local st = nixio.fs.stat(concord_core_path)
+	local vst = nixio.fs.stat(ver_file)
+	local key = (st and (tostring(st.mtime) .. "-" .. tostring(st.size)) or "")
+		.. "-" .. (vst and (tostring(vst.mtime) .. "-" .. tostring(vst.size)) or "0")
+
+	local v = fs.cached_value("core_concord_cv_cache", key, function()
+		local recorded = fs.readfile(ver_file)
+		if recorded then
+			recorded = recorded:gsub("^%s+", ""):gsub("%s+$", "")
+			if recorded ~= "" then
+				return recorded
+			end
+		end
+		local out = SYS.exec(string.format("%s --version 2>/dev/null |head -1 |tr -d '\r\n'", concord_core_path))
+		if not out or out == "" then return nil end
+		if not out:match("^v") then
+			out = "v" .. out
+		end
+		return out
+	end)
+
+	return v or "0"
+end
+
 function release_branch()
 	return fs.uci_get_config("config", "release_branch") or "master"
 end
@@ -121,7 +181,7 @@ function corever()
 	return fs.uci_get_config("config", "core_version") or "0"
 end
 
-function corelv()
+function coremetalv()
 	local core_meta_lv = ""
 	local core_smart_enable = fs.uci_get_config("config", "smart_enable") or "0"
 	local oix_token = fs.uci_get_config("config", "oix_token") or ""
@@ -142,6 +202,21 @@ function corelv()
 	end
 
 	return "loading..."
+end
+
+function coreconcordlv(force)
+	local tag = ov.fetch_concord_latest(force == true)
+	if tag and tag ~= "" then
+		return tag
+	end
+	return "loading..."
+end
+
+function corelv()
+	if core_type() == "Concord" then
+		return coreconcordlv(false)
+	end
+	return coremetalv()
 end
 
 function opcv()
@@ -165,10 +240,11 @@ function opcv()
 	end
 end
 
-function coreup()
+function coreup(kind)
+	local target = (kind == "Concord" or kind == "Meta") and kind or core_type()
 	uci:set("routerclash", "config", "enable", "1")
 	uci:commit("routerclash")
-	return SYS.call("/usr/share/routerclash/routerclash_core.sh Meta >/dev/null 2>&1 &")
+	return SYS.call(string.format("/usr/share/routerclash/routerclash_core.sh %s >/dev/null 2>&1 &", target))
 end
 
 function config_name()
@@ -330,7 +406,7 @@ function is_safe_filename(filename)
 end
 
 function kill_process()
-	local cmd = string.format("%s |grep -E 'routerclash|clash|mihomo' |grep -v grep |awk '{print $1}' |xargs -r kill -9 >/dev/null 2>&1", fs.ps_cmd())
+	local cmd = string.format("%s |grep -E 'routerclash|clash|mihomo|concord' |grep -v grep |awk '{print $1}' |xargs -r kill -9 >/dev/null 2>&1", fs.ps_cmd())
 	SYS.call(cmd)
 end
 

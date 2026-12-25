@@ -12,7 +12,6 @@ if [ ! -e "/etc/init.d/openclash" ]; then
 		mkdir -p "$RC_LEGACY_DIR"
 		cp -f "/etc/config/openclash" "$RC_LEGACY_DIR/config"
 		[ -d "/etc/openclash" ] && cp -rf "/etc/openclash" "$RC_LEGACY_DIR/openclash"
-		[ -d "/usr/share/openclash/ui" ] && cp -rf "/usr/share/openclash/ui" "$RC_LEGACY_DIR/ui"
 	fi
 	if [ -f "$RC_LEGACY_DIR/config" ] && [ ! -f "/etc/.routerclash-upgrade/config" ]; then
 		RC_MIGRATE_DIR="/etc/.routerclash-upgrade"
@@ -20,7 +19,6 @@ if [ ! -e "/etc/init.d/openclash" ]; then
 		mkdir -p "$RC_MIGRATE_DIR"
 		mv -f "$RC_LEGACY_DIR/config" "$RC_MIGRATE_DIR/config"
 		[ -d "$RC_LEGACY_DIR/openclash" ] && mv -f "$RC_LEGACY_DIR/openclash" "$RC_MIGRATE_DIR/routerclash"
-		[ -d "$RC_LEGACY_DIR/ui" ] && mv -f "$RC_LEGACY_DIR/ui" "$RC_MIGRATE_DIR/ui"
 		for f in "$RC_MIGRATE_DIR"/routerclash/custom/openclash_custom_*; do
 			[ -e "$f" ] && mv -f "$f" "${f%/*}/routerclash_custom_${f##*/openclash_custom_}"
 		done
@@ -243,24 +241,24 @@ if [ -f "$RC_UPGRADE_DIR/config" ]; then
 	fi
 	cp -f "$RC_UPGRADE_DIR/config" "/etc/config/routerclash" >/dev/null 2>&1
 	cp -rf "$RC_UPGRADE_DIR/routerclash/." "/etc/routerclash/" >/dev/null 2>&1
-	if [ -d "$RC_UPGRADE_DIR/ui/metacubexd" ] || [ -d "$RC_UPGRADE_DIR/ui/zashboard" ]; then
-		rm -rf "/usr/share/routerclash/ui/" >/dev/null 2>&1
-		cp -rf "$RC_UPGRADE_DIR/ui/." "/usr/share/routerclash/ui/" >/dev/null 2>&1
-	fi
 	if [ -f "/usr/share/routerclash/backup/rc-cn-domain.mrs" ]; then
 		cp -f "/usr/share/routerclash/backup/rc-cn-domain.mrs" "/etc/routerclash/rule_provider/rc-cn-domain.mrs" >/dev/null 2>&1
 	fi
 	rm -rf "$RC_UPGRADE_DIR" >/dev/null 2>&1
 fi
 
+#Remove legacy bundled external dashboards to free flash space
+rm -rf "/usr/share/routerclash/ui" >/dev/null 2>&1
+
 #Kill switch: on unless it was explicitly turned off. A core that is already running
 #stays reachable, otherwise the next firewall reload would block a healthy proxy.
 [ -n "$(uci -q get routerclash.config.kill_switch)" ] || uci -q set routerclash.config.kill_switch=1
 [ -n "$(pidof clash)" ] && { mkdir -p /var/run; echo open > /var/run/routerclash_ks.state; }
 
-#zashboard replaced metacubexd as the default panel
-case "$(uci -q get routerclash.config.default_dashboard)" in
-	""|metacubexd) uci -q set routerclash.config.default_dashboard=zashboard ;;
+#Ensure core_type has a valid default
+case "$(uci -q get routerclash.config.core_type)" in
+	Meta|Concord) ;;
+	*) uci -q set routerclash.config.core_type=Meta ;;
 esac
 
 #Settings dropped by the trimmed build

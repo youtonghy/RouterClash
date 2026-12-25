@@ -1214,6 +1214,29 @@
    "default": "0"
   },
   {
+   "key": "core_type",
+   "tab": "settings",
+   "type": "ListValue",
+   "title": "代理内核",
+   "titleEn": "Proxy core",
+   "values": [
+    [
+     "Meta",
+     "Meta (Mihomo)",
+     "Meta (Mihomo)"
+    ],
+    [
+     "Concord",
+     "Concord (Rust)",
+     "Concord (Rust)"
+    ]
+   ],
+   "depends": [],
+   "desc": "选择运行的代理内核。Concord（github.com/concord-net/concord）官方仅提供 x86_64 与 aarch64 musl 构建，在 OpenWrt 上需要安装 libstdcpp6。",
+   "descEn": "Select the proxy core. Official Concord (github.com/concord-net/concord) musl builds support x86_64 and aarch64 only and require libstdcpp6 on OpenWrt.",
+   "default": "Meta"
+  },
+  {
    "key": "interface_name",
    "tab": "settings",
    "type": "ListValue",

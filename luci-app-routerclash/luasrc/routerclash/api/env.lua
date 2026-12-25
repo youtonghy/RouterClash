@@ -19,11 +19,8 @@ local handlers = {
 	action_config_stats = "status",
 	action_conn_status = "status",
 	action_coreupdate = "update",
-	action_dashboard_type = "dashboard",
-	action_default_dashboard = "dashboard",
 	action_del_log = "logs",
 	action_del_start_log = "logs",
-	action_delete_dashboard = "dashboard",
 	action_device_names = "devices",
 	action_diag_connection = "logs",
 	action_diag_dns = "logs",
@@ -51,7 +48,7 @@ local handlers = {
 	action_start = "logs",
 	action_status = "status",
 	action_switch_config = "config",
-	action_switch_dashboard = "dashboard",
+	action_switch_core = "update",
 	action_switch_log = "status",
 	action_switch_mode = "status",
 	action_switch_rc_setting = "status",
@@ -70,10 +67,15 @@ local handlers = {
 	cn_port = "common",
 	config_name = "common",
 	config_path = "common",
+	concord_arch = "common",
 	core_api_get = "common",
 	core_download = "update",
+	core_type = "common",
+	coreconcordcv = "common",
+	coreconcordlv = "common",
 	corelv = "common",
 	coremetacv = "common",
+	coremetalv = "common",
 	coremodel = "common",
 	coreup = "common",
 	corever = "common",
@@ -143,13 +145,15 @@ if pcall(require, "luci.model.ipkg") then
 end
 env.meta_core_path = env.fs.uci_get_config("config", "small_flash_memory") ~= "1"
 	and "/etc/routerclash/core/clash_meta" or "/tmp/etc/routerclash/core/clash_meta"
+env.concord_core_path = env.fs.uci_get_config("config", "small_flash_memory") ~= "1"
+	and "/etc/routerclash/core/concord" or "/tmp/etc/routerclash/core/concord"
 env.CONFIG_PATH_PREFIX = "/etc/routerclash/config/"
 env.CONFIG_PATH_PREFIX_LEN = #env.CONFIG_PATH_PREFIX + 1
 env.write_padded_first = true
 env.START_SCRIPT_PATTERNS = {
-	["init"] = { "/etc/init.d/[o]penclash" },
-	["routerclash.sh"] = { "[o]penclash\\.sh", "/etc/init\\.d/[o]penclash" },
-	["routerclash_core.sh"] = { "[o]penclash_core\\.sh", "/etc/init\\.d/[o]penclash" },
+	["init"] = { "/etc/init.d/[r]outerclash" },
+	["routerclash.sh"] = { "[r]outerclash\\.sh", "/etc/init\\.d/[r]outerclash" },
+	["routerclash_core.sh"] = { "[r]outerclash_core\\.sh", "/etc/init\\.d/[r]outerclash" },
 }
 
 -- Upload handlers register a file handler before reading the form, so the body must not be

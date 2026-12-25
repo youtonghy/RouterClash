@@ -43,6 +43,14 @@ function settings_set()
 		if kind == "list" and type(value) ~= "table" or kind == "value" and type(value) ~= "string" then
 			return reply({ error = "invalid type for " .. key }, 400)
 		end
+		if key == "core_type" then
+			if value ~= "Meta" and value ~= "Concord" then
+				return reply({ error = "invalid core_type" }, 400)
+			end
+			if value ~= core_type() and check_core(value) ~= "1" then
+				return reply({ error = "Target core is not downloaded yet; switch and download it on the Update page first" }, 400)
+			end
+		end
 		if value == "" or (kind == "list" and #value == 0) then
 			uci:delete("routerclash", "config", key)
 		else
@@ -51,6 +59,9 @@ function settings_set()
 	end
 
 	uci:commit("routerclash")
+	if input.core_type ~= nil then
+		SYS.call("rm -f /tmp/routerclash.change >/dev/null 2>&1")
+	end
 	if input.kill_switch ~= nil then
 		SYS.call(KILL_SWITCH)
 	end

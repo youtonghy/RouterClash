@@ -45,6 +45,7 @@ function index()
 	entry({"admin", "services", "routerclash", "op_mode"}, call("action_op_mode")).leaf = true
 	entry({"admin", "services", "routerclash", "config_name"}, call("action_config_name")).leaf = true
 	entry({"admin", "services", "routerclash", "switch_config"}, post("action_switch_config")).leaf = true
+	entry({"admin", "services", "routerclash", "switch_core"}, post("action_switch_core")).leaf = true
 	entry({"admin", "services", "routerclash", "toolbar_show"}, call("action_toolbar_show")).leaf = true
 	entry({"admin", "services", "routerclash", "toolbar_show_sys"}, call("action_toolbar_show_sys")).leaf = true
 	entry({"admin", "services", "routerclash", "diag_connection"}, call("action_diag_connection")).leaf = true
@@ -56,10 +57,6 @@ function index()
 	entry({"admin", "services", "routerclash", "rule_mode"}, call("action_rule_mode")).leaf = true
 	entry({"admin", "services", "routerclash", "switch_rule_mode"}, post("action_switch_rule_mode")).leaf = true
 	entry({"admin", "services", "routerclash", "switch_run_mode"}, post("action_switch_run_mode")).leaf = true
-	entry({"admin", "services", "routerclash", "dashboard_type"}, call("action_dashboard_type")).leaf = true
-	entry({"admin", "services", "routerclash", "switch_dashboard"}, post("action_switch_dashboard")).leaf = true
-	entry({"admin", "services", "routerclash", "delete_dashboard"}, post("action_delete_dashboard")).leaf = true
-	entry({"admin", "services", "routerclash", "default_dashboard"}, post("action_default_dashboard")).leaf = true
 	entry({"admin", "services", "routerclash", "get_run_mode"}, call("action_get_run_mode")).leaf = true
 	entry({"admin", "services", "routerclash", "create_file"}, post("create_file")).leaf = true
 	entry({"admin", "services", "routerclash", "rename_file"}, post("rename_file")).leaf = true

@@ -147,7 +147,6 @@ if [ -z "$(missing luci-app-openclash)" ]; then
 		mkdir -p /etc/.openclash-upgrade || die "cannot create /etc/.openclash-upgrade"
 		cp -f /etc/config/openclash /etc/.openclash-upgrade/config || die "cannot back up /etc/config/openclash"
 		[ ! -d /etc/openclash ] || cp -rf /etc/openclash /etc/.openclash-upgrade/openclash || die "cannot back up /etc/openclash"
-		[ ! -d /usr/share/openclash/ui ] || cp -rf /usr/share/openclash/ui /etc/.openclash-upgrade/ui || warn "cannot back up the dashboards"
 	fi
 	[ -x /etc/init.d/openclash ] && /etc/init.d/openclash stop >/dev/null 2>&1
 	if [ "$PM" = "apk" ]; then
@@ -168,4 +167,4 @@ rm -rf /tmp/luci-indexcache /tmp/luci-indexcache.* /tmp/luci-modulecache >/dev/n
 
 LAN_IP="$(uci -q get network.lan.ipaddr | cut -d/ -f1)"
 info "done. Open http://${LAN_IP:-<router-ip>}/cgi-bin/luci/admin/services/routerclash"
-info "the mihomo core is downloaded from the page on first use"
+info "the core (Mihomo or Concord) can be downloaded from the Update page on first use"

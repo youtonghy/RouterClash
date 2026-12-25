@@ -122,6 +122,8 @@ export function Overview({ status, refresh }: { status?: Status; refresh: () => 
     { value: 'direct', label: t('直连', 'Direct') },
   ]
 
+  const coreLabel = status?.core_type === 'Concord' ? 'Concord' : 'Meta'
+
   if (!status) return <main className={styles.page}><Skeleton lines={8} /></main>
 
   return (
@@ -129,7 +131,7 @@ export function Overview({ status, refresh }: { status?: Status; refresh: () => 
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>{t('概览', 'Overview')}</h1>
-          <p className={styles.sub}>{status.run_mode ? t(`运行模式：${status.run_mode}`, `Mode: ${status.run_mode}`) : t('服务未运行', 'Service is stopped')}</p>
+          <p className={styles.sub}>{status.run_mode ? t(`运行模式：${status.run_mode} · 内核：${coreLabel}`, `Mode: ${status.run_mode} · Core: ${coreLabel}`) : t(`服务未运行 · 内核：${coreLabel}`, `Service is stopped · Core: ${coreLabel}`)}</p>
         </div>
         <div className={styles.tools}>
           {running && (

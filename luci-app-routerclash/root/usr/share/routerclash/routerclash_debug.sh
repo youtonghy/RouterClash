@@ -46,7 +46,23 @@ if [ -x "/bin/opkg" ]; then
 elif [ -x "/usr/bin/apk" ]; then
    cpu_model=$(rm -f /lib/apk/db/lock && apk list libc 2>/dev/null|awk '{print $2}')
 fi
-core_meta_version=$(/etc/routerclash/core/clash_meta -v 2>/dev/null |awk -F ' ' '{print $3}' |head -1 2>/dev/null)
+small_flash_memory=$(uci_get_config "small_flash_memory")
+if [ "$small_flash_memory" != "1" ]; then
+   core_dir="/etc/routerclash/core"
+else
+   core_dir="/tmp/etc/routerclash/core"
+fi
+core_meta_version=$("$core_dir/clash_meta" -v 2>/dev/null |awk -F ' ' '{print $3}' |head -1 2>/dev/null)
+core_concord_version=""
+if [ -f "$core_dir/concord" ]; then
+   if [ -s "$core_dir/.concord_version" ]; then
+      core_concord_version=$(tr -d '\r\n' < "$core_dir/.concord_version" 2>/dev/null)
+   fi
+   if [ -z "$core_concord_version" ]; then
+      core_concord_version=$("$core_dir/concord" --version 2>/dev/null | head -1 | tr -d '\r\n')
+      [ -n "$core_concord_version" ] && case "$core_concord_version" in v*) ;; *) core_concord_version="v$core_concord_version" ;; esac
+   fi
+fi
 op_version=$(ipk_v "luci-app-routerclash")
 china_ip_route=$(uci_get_config "china_ip_route")
 china_ip_route_domain_source=$(uci_get_config "china_ip_route_domain_source" || echo "mrs")
@@ -56,7 +72,7 @@ case "$china_ip_route_domain_source" in
 esac
 common_ports=$(uci_get_config "common_ports")
 router_self_proxy=$(uci_get_config "router_self_proxy")
-core_type=$(uci_get_config "core_type" || echo "Dev")
+core_type=$(uci_get_config "core_type" || echo "Meta")
 da_password=$(uci_get_config "dashboard_password")
 cn_port=$(uci_get_config "cn_port")
 stack_type=$(uci_get_config "stack_type")
@@ -251,10 +267,11 @@ if [ "$core_model" = "0" ]; then
 fi
 cat >> "$DEBUG_LOG" <<-EOF
 | 已选择的架构 | $core_model |
-| Meta 内核版本 | $core_meta_version |
+| Meta 内核版本 | ${core_meta_version:-未安装} |
+| Concord 内核版本 | ${core_concord_version:-未安装} |
 EOF
 
-if [ ! -f "/etc/routerclash/core/clash_meta" ]; then
+if [ ! -f "$core_dir/clash_meta" ]; then
 cat >> "$DEBUG_LOG" <<-EOF
 | Meta 内核文件 | 不存在 |
 EOF
@@ -263,13 +280,31 @@ cat >> "$DEBUG_LOG" <<-EOF
 | Meta 内核文件 | 存在 |
 EOF
 fi
-if [ ! -x "/etc/routerclash/core/clash_meta" ]; then
+if [ ! -x "$core_dir/clash_meta" ]; then
 cat >> "$DEBUG_LOG" <<-EOF
 | Meta 内核运行权限 | 否 |
 EOF
 else
 cat >> "$DEBUG_LOG" <<-EOF
 | Meta 内核运行权限 | 正常 |
+EOF
+fi
+if [ ! -f "$core_dir/concord" ]; then
+cat >> "$DEBUG_LOG" <<-EOF
+| Concord 内核文件 | 不存在 |
+EOF
+else
+cat >> "$DEBUG_LOG" <<-EOF
+| Concord 内核文件 | 存在 |
+EOF
+fi
+if [ ! -x "$core_dir/concord" ]; then
+cat >> "$DEBUG_LOG" <<-EOF
+| Concord 内核运行权限 | 否 |
+EOF
+else
+cat >> "$DEBUG_LOG" <<-EOF
+| Concord 内核运行权限 | 正常 |
 EOF
 fi
 

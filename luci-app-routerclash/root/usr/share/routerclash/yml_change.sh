@@ -16,9 +16,6 @@ china_ip_route_domain_source=$(uci_get_config "china_ip_route_domain_source" || 
 enable_redirect_dns=2
 fake_ip_filter_mode="${33}"
 [ -z "$fake_ip_filter_mode" ] && fake_ip_filter_mode="blacklist"
-default_dashboard=$(uci_get_config "default_dashboard" || echo "zashboard")
-yacd_type=$(uci_get_config "yacd_type" || echo "Official")
-dashboard_type=$(uci_get_config "dashboard_type" || echo "Official")
 dashboard_forward_port=$(uci_get_config "dashboard_forward_port" || echo 0)
 dashboard_forward_ssl=$(uci_get_config "dashboard_forward_ssl" || echo 0)
 dashboard_custom_url=$(uci_get_config "dashboard_custom_url" || echo 0)
@@ -169,6 +166,7 @@ begin
    append_sniffer_config = '${21}' == '1'
    interface_name = '${22}'
    tcp_concurrent = '${23}' == '1'
+   core_type = '${24}'
    add_default_from_dns = '${25}' == '1'
    sniffer_parse_pure_ip = '${26}' == '1'
    find_process_mode = '${27}'
@@ -187,9 +185,6 @@ begin
    fake_ip_range6 = '${46}'
    fake_ip_range6_enable = '${47}' == '1'
    global_ua = '${48}'
-   default_dashboard = '$default_dashboard'
-   yacd_type = '$yacd_type'
-   dashboard_type = '$dashboard_type'
 
    china_ip_route = '$china_ip_route' != '0'
    china_ip6_route = '$china_ip6_route' != '0'
@@ -214,39 +209,26 @@ begin
          Value['secret'] = secret
          Value['bind-address'] = '*'
          Value['global-ua'] = global_ua if global_ua != '0'
-         Value['external-ui'] = '/usr/share/routerclash/ui'
-         Value['external-ui-name'] = default_dashboard
-         case default_dashboard
-         when 'dashboard'
-         if dashboard_type == 'Official'
-            Value['external-ui-url'] = 'https://codeload.github.com/ayanamist/clash-dashboard/zip/refs/heads/gh-pages'
-         else
-            Value['external-ui-url'] = 'https://codeload.github.com/MetaCubeX/Razord-meta/zip/refs/heads/gh-pages'
-         end
-         when 'yacd'
-         if yacd_type == 'Official'
-            Value['external-ui-url'] = 'https://codeload.github.com/haishanh/yacd/zip/refs/heads/gh-pages'
-         else
-            Value['external-ui-url'] = 'https://codeload.github.com/MetaCubeX/Yacd-meta/zip/refs/heads/gh-pages'
-         end
-         when 'metacubexd'
-            Value['external-ui-url'] = 'https://codeload.github.com/MetaCubeX/metacubexd/zip/refs/heads/gh-pages'
-         when 'zashboard'
-            Value['external-ui-url'] = 'https://codeload.github.com/Zephyruso/zashboard/zip/refs/heads/gh-pages-cdn-fonts'
-         end
+         # Bundled external dashboards were removed; drop any external-ui keys so Concord
+         # never rejects a profile over an out-of-home or symlinked UI path.
+         Value.delete('external-ui')
+         Value.delete('external-ui-name')
+         Value.delete('external-ui-url')
          if !Value.key?('keep-alive-interval') && !Value.key?('keep-alive-idle')
             Value['keep-alive-interval'] = 15
             Value['keep-alive-idle'] = 600
          end
          Value['ipv6'] = enable_ipv6
          Value['interface-name'] = interface_name if interface_name != '0'
-         Value['geodata-mode'] = true if geodata_mode
-         Value['geodata-loader'] = geodata_loader if geodata_loader != '0'
+         if core_type != 'Concord'
+            Value['geodata-mode'] = true if geodata_mode
+            Value['geodata-loader'] = geodata_loader if geodata_loader != '0'
+            (Value['experimental'] ||= {})['quic-go-disable-gso'] = true if quic_gso
+         end
          Value['tcp-concurrent'] = true if tcp_concurrent
          Value['unified-delay'] = true if unified_delay
          Value['find-process-mode'] = find_process_mode if find_process_mode != '0'
 
-         (Value['experimental'] ||= {})['quic-go-disable-gso'] = true if quic_gso
          if cors_origin
             (Value['external-controller-cors'] ||= {})['allow-origins'] = [cors_origin]
             Value['external-controller-cors']['allow-private-network'] = true

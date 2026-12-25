@@ -632,9 +632,198 @@ function M.fetch_version_history(branch, force, cdn, latest_only)
 	return result
 end
 
-if arg and arg[0] and arg[0]:match("routerclash_version%.lua$") then
-	local branch = fs.uci_get_config("config", "release_branch") or "master"
-	M.fetch_version_history(branch, arg[2], arg[1], arg[3] ~= "0")
+local function is_jsdelivr_mod(mod)
+	return mod == "https://cdn.jsdelivr.net/"
+		or mod == "https://fastly.jsdelivr.net/"
+		or mod == "https://testingcf.jsdelivr.net/"
 end
 
-return M
+local function is_valid_concord_tag(tag)
+	if not M.is_valid_version(tag) then return false end
+	return tag:match("^v%d+%.%d+%.%d+[%+%w%.%-]*$") ~= nil
+end
+
+local function decode_tag(raw)
+	if not raw then return "" end
+	return (raw:gsub("%%([0-9a-fA-F][0-9a-fA-F])", function(hex)
+		return string.char(tonumber(hex, 16))
+	end))
+end
+
+local function fork_curl_headers(url, timeout)
+	local fdi, fdo = nixio.pipe()
+	if not fdi or not fdo then return nil end
+	local cmd = string.format('curl -sI -m %d "%s" 2>/dev/null', timeout or 6, url)
+	local child = nixio.fork()
+	if child > 0 then
+		fdo:close()
+		return { pid = child, fdi = fdi, buf = "", done = false }
+	elseif child == 0 then
+		nixio.dup(fdo, nixio.stdout)
+		fdi:close()
+		fdo:close()
+		nixio.exec("/bin/sh", "-c", cmd)
+	else
+		if fdi then fdi:close() end
+		if fdo then fdo:close() end
+		return nil
+	end
+end
+
+local function extract_redirect_tag(headers)
+	if not headers or headers == "" then return "" end
+	local loc = headers:match("[Ll]ocation:%s*([^\r\n]+)")
+	if not loc then return "" end
+	local raw_tag = loc:match("/releases/tag/([^/?#%s]+)")
+	if not raw_tag then return "" end
+	local tag = trim(decode_tag(raw_tag))
+	if is_valid_concord_tag(tag) then
+		return tag
+	end
+	return ""
+end
+
+local function try_fetch_redirect_tag(urls)
+	if not urls or #urls == 0 then return "" end
+	local timeout = (#urls > 1) and 6 or 10
+	local delay = 50000000
+	local max_wait = 100
+	local jobs = {}
+	local active = 0
+	local idx = 1
+	local function launch_batch()
+		local n = 0
+		while idx <= #urls and n < MAX_URL_BATCH do
+			local job = fork_curl_headers(urls[idx], timeout)
+			if job then
+				jobs[#jobs + 1] = job
+				active = active + 1
+			end
+			idx = idx + 1
+			n = n + 1
+		end
+	end
+	launch_batch()
+	for _ = 1, max_wait do
+		local winner = ""
+		for _, job in ipairs(jobs) do
+			if not job.done then
+				local ok_r, buf = pcall(try_read, job.fdi, 4096)
+				if ok_r and buf then job.buf = job.buf .. buf end
+				local ok_w, wpid = pcall(nixio.waitpid, job.pid, "nohang")
+				if ok_w and wpid then
+					while true do
+						local ok_b, b = pcall(try_read, job.fdi, 4096)
+						if not ok_b or not b then break end
+						job.buf = job.buf .. b
+					end
+					pcall(job.fdi.close, job.fdi)
+					job.done = true
+					active = active - 1
+					if winner == "" then
+						local tag = extract_redirect_tag(job.buf)
+						if tag ~= "" then winner = tag end
+					end
+				end
+			end
+		end
+		if winner ~= "" then
+			for _, job in ipairs(jobs) do
+				if not job.done then
+					pcall(job.fdi.close, job.fdi)
+					nixio.kill(job.pid, 9)
+				end
+			end
+			return winner
+		end
+		if active == 0 then
+			if idx <= #urls then
+				launch_batch()
+			else
+				break
+			end
+		end
+		nixio.nanosleep(0, delay)
+		delay = math.min(delay * 2, 200000000)
+	end
+	for _, job in ipairs(jobs) do
+		if not job.done then
+			pcall(job.fdi.close, job.fdi)
+			nixio.kill(job.pid, 9)
+		end
+	end
+	return ""
+end
+
+function M.fetch_concord_latest(force, cdn)
+	local github_address_mod = fs.uci_get_config("config", "github_address_mod") or "0"
+	if cdn and cdn ~= "" then
+		github_address_mod = cdn
+		if github_address_mod:match("raw%.githubusercontent%.com") then
+			github_address_mod = "0"
+		end
+	end
+
+	if not force then
+		local parsed = read_version_cache()
+		if parsed and parsed.concord and parsed.concord.cached_at then
+			local ttl = parsed.concord.cache_ttl or 300
+			if os.time() - parsed.concord.cached_at < ttl then
+				return parsed.concord.version or ""
+			end
+		end
+	end
+
+	local latest_url = "https://github.com/concord-net/concord/releases/latest"
+	local urls = {}
+	if github_address_mod ~= "0" and github_address_mod ~= "" and not is_jsdelivr_mod(github_address_mod) then
+		urls[#urls + 1] = github_address_mod .. latest_url
+		urls[#urls + 1] = latest_url
+	else
+		urls[#urls + 1] = latest_url
+		for _, proxy in ipairs(cdn_list()) do
+			if not is_jsdelivr_mod(proxy) then
+				urls[#urls + 1] = proxy .. latest_url
+			end
+		end
+	end
+
+	local tag = try_fetch_redirect_tag(urls)
+
+	if tag == "" then
+		local api_raw = try_fetch({ "https://api.github.com/repos/concord-net/concord/releases/latest" }, function(buf)
+			return buf:match('"tag_name"') ~= nil
+		end)
+		if api_raw and api_raw ~= "" then
+			local ok, decoded = pcall(json.parse, api_raw)
+			if ok and type(decoded) == "table" and type(decoded.tag_name) == "string" then
+				local candidate = trim(decoded.tag_name)
+				if is_valid_concord_tag(candidate) then
+					tag = candidate
+				end
+			end
+		end
+	end
+
+	local ttl = (tag ~= "") and 300 or 5
+	update_version_cache(function(parsed)
+		parsed.concord = {
+			version = tag,
+			cached_at = os.time(),
+			cache_ttl = ttl,
+		}
+	end)
+
+	return tag
+end
+
+	if arg and arg[0] and arg[0]:match("routerclash_version%.lua$") then
+		if arg[1] == "concord" then
+			M.fetch_concord_latest(arg[3] == "1" or arg[3] == "true", arg[2])
+		else
+			local branch = fs.uci_get_config("config", "release_branch") or "master"
+			M.fetch_version_history(branch, arg[2], arg[1], arg[3] ~= "0")
+		end
+	end
+
+	return M

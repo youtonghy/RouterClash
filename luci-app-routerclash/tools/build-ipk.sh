@@ -70,7 +70,7 @@ Section: opt
 Maintainer: youtonghy
 Architecture: all
 Installed-Size: $((INSTALLED_SIZE * 1024))
-Description:  RouterClash, a LuCI app for the mihomo core
+Description:  RouterClash, a LuCI app for mihomo and Concord cores
 S
 
 export COPYFILE_DISABLE=1

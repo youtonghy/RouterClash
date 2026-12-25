@@ -33,7 +33,7 @@ endef
 define Package/$(PKG_NAME)
 	CATEGORY:=LuCI
 	SUBMENU:=3. Applications
-	TITLE:=RouterClash, a LuCI app for the mihomo core
+	TITLE:=RouterClash, a LuCI app for mihomo and Concord cores
 	PKGARCH:=all
 	DEPENDS:=+bash +curl +ca-bundle +ip-full \
 	+ruby +ruby-yaml +kmod-tun +unzip
@@ -42,7 +42,7 @@ define Package/$(PKG_NAME)
 endef
 
 define Package/$(PKG_NAME)/description
-	RouterClash, a LuCI app for the mihomo core
+	RouterClash, a LuCI app for mihomo and Concord cores
 endef
 
 define Build/Prepare
@@ -68,12 +68,11 @@ endef
 
 define Package/$(PKG_NAME)/preinst
 #!/bin/sh
-	# keep the upgrade copy on flash, /etc/routerclash plus the dashboards do not fit in tmpfs on 512MB devices
+	# keep the upgrade copy on flash, /etc/routerclash may not fit in tmpfs on 512MB devices
 	if [ -f "/etc/config/routerclash" ] && [ ! -d "/etc/.routerclash-upgrade" ]; then
 		mkdir -p "/etc/.routerclash-upgrade" >/dev/null 2>&1
 		cp -f "/etc/config/routerclash" "/etc/.routerclash-upgrade/config" >/dev/null 2>&1
 		cp -rf "/etc/routerclash" "/etc/.routerclash-upgrade/routerclash" >/dev/null 2>&1
-		cp -rf "/usr/share/routerclash/ui" "/etc/.routerclash-upgrade/ui" >/dev/null 2>&1
 	fi
 	exit 0
 endef
@@ -87,12 +86,11 @@ define Package/$(PKG_NAME)/prerm
 #!/bin/sh
 	[ -n "$(pidof clash)" ] && /etc/init.d/routerclash stop 2>/dev/null
 	[ -x /usr/share/routerclash/routerclash_killswitch.sh ] && /usr/share/routerclash/routerclash_killswitch.sh off 2>/dev/null
-	# keep the upgrade copy on flash, /etc/routerclash plus the dashboards do not fit in tmpfs on 512MB devices
+	# keep the upgrade copy on flash, /etc/routerclash may not fit in tmpfs on 512MB devices
 	if [ -f "/etc/config/routerclash" ] && [ ! -d "/etc/.routerclash-upgrade" ]; then
 		mkdir -p "/etc/.routerclash-upgrade" >/dev/null 2>&1
 		cp -f "/etc/config/routerclash" "/etc/.routerclash-upgrade/config" >/dev/null 2>&1
 		cp -rf "/etc/routerclash" "/etc/.routerclash-upgrade/routerclash" >/dev/null 2>&1
-		cp -rf "/usr/share/routerclash/ui" "/etc/.routerclash-upgrade/ui" >/dev/null 2>&1
 	fi
 	exit 0
 endef
